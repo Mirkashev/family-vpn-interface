@@ -6,8 +6,11 @@
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
-    "dev": "ts-node src/index.ts",
-    "watch": "tsc --watch"
+    "dev": "tsx watch src/index.ts",
+    "watch": "tsc --watch",
+    "db:up": "docker-compose up db -d",
+    "db:down": "docker-compose down db",
+    "db:logs": "docker-compose logs -f db"
   },
   "keywords": [
     "telegram",
@@ -21,7 +24,10 @@
     "dotenv": "^16.3.1",
     "node-telegram-bot-api": "^0.66.0",
     "qrcode": "^1.5.3",
-    "uuid": "^9.0.1"
+    "reflect-metadata": "^0.1.13",
+    "typeorm": "^0.3.20",
+    "uuid": "^9.0.1",
+    "pg": "^8.11.5"
   },
   "devDependencies": {
     "@types/node": "^20.10.0",
@@ -29,6 +35,8 @@
     "@types/qrcode": "^1.5.5",
     "@types/uuid": "^9.0.7",
     "ts-node": "^10.9.2",
+    "tsx": "^4.7.1",
+    "@types/pg": "^8.11.0",
     "typescript": "^5.3.3"
   }
 }

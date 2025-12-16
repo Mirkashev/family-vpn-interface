@@ -1,8 +1,7 @@
 import TelegramBot from "node-telegram-bot-api";
-import { usersService } from "../services/usersService";
-import { peersService } from "../services/peersService";
-import { isRootUser } from "../utils/auth";
-import { buildMainKeyboard } from "../ui/keyboards";
+import { usersService, peersService } from "../../db/services";
+import { isRootUser } from "../../utils/auth";
+import { buildMainKeyboard } from "./keyboard";
 
 /**
  * Main screen handler (Screen 1)
@@ -14,16 +13,17 @@ export async function handleMainScreen(
   userId: number
 ): Promise<void> {
   try {
-    const user = usersService.getUserOrCreate(userId);
-    const peers = peersService.getUserPeers(userId);
+    await usersService.getUserOrCreate(userId);
+    const peers = await peersService.getUserPeers(userId);
     const isRoot = isRootUser(userId);
 
     // Build peer list text
-    let messageText = "📋 Ваши конфиги (пиры):\n\n";
+    let messageText = "📋 Ваши VPN профили:\n\n";
 
     if (peers.length === 0) {
-      messageText += "У вас пока нет созданных пиров.\n";
-      messageText += 'Используйте кнопку "➕ Создать новый пир" для создания.';
+      messageText = "У вас пока нет созданных VPN профилей.\n";
+      messageText +=
+        'Используйте кнопку "➕ Создать новый VPN профиль" для создания.';
     } else {
       peers.forEach((peer, index) => {
         messageText += `${index + 1}. ${peer.name}\n`;

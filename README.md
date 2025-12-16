@@ -15,26 +15,31 @@ Telegram bot for managing WireGuard VPN peers on personal VDS.
 ## Setup
 
 1. Install dependencies:
+
 ```bash
 npm install
 ```
 
 2. Copy `.env.example` to `.env` and fill in your values:
+
 ```bash
 cp .env.example .env
 ```
 
 3. Build the project:
+
 ```bash
 npm run build
 ```
 
 4. Run the bot:
+
 ```bash
 npm start
 ```
 
 For development:
+
 ```bash
 npm run dev
 ```
@@ -43,6 +48,12 @@ npm run dev
 
 - `BOT_TOKEN` - Telegram bot token from @BotFather
 - `ROOT_USER_TG_ID` - Telegram ID of root user(s), comma-separated (e.g., `123456789` or `123456789,987654321`)
+- `POSTGRES_HOST` - Postgres host (default `db` in docker-compose)
+- `POSTGRES_PORT` - Postgres port (default `5432`)
+- `POSTGRES_DB` - Postgres database name (default `family_vpn`)
+- `POSTGRES_USER` - Postgres user (default `family_vpn`)
+- `POSTGRES_PASSWORD` - Postgres password (default `family_vpn_password`)
+- `TYPEORM_SYNC` - set `true` in dev to auto-create tables (disable in prod, use migrations)
 
 ## Architecture
 
@@ -88,7 +99,7 @@ src/
 
 - [ ] Real WireGuard integration via SSH
 - [ ] Database migration (PostgreSQL/MySQL)
-- [ ] Docker deployment configuration
+- [x] Docker deployment configuration
 - [ ] Peer naming customization
 - [ ] Statistics and monitoring
 - [ ] Backup/restore functionality
@@ -100,3 +111,27 @@ src/
 - Database migration points are marked in service files
 - Callback data format: `action:peerId:userId:page`
 
+## Docker & Docker Compose
+
+### Build and run single container
+
+```bash
+docker build -t family-vpn-bot .
+
+docker run --rm \
+  --env-file .env \
+  family-vpn-bot
+```
+
+### Run with PostgreSQL via docker-compose
+
+```bash
+docker-compose up --build
+```
+
+Сервисы:
+
+- `app` — Telegram-бот (этот проект)
+- `db` — PostgreSQL 16 (переменные берутся из `.env`: `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`)
+
+Бот пока не использует БД, но `docker-compose.yml` уже готов для будущей миграции на PostgreSQL.
