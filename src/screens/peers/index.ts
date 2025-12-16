@@ -1,11 +1,8 @@
 import TelegramBot from "node-telegram-bot-api";
 import QRCode from "qrcode";
-import { peersService } from "../services/peersService";
-import {
-  buildPeersListKeyboard,
-  buildPeerDetailKeyboard,
-} from "../ui/keyboards";
-import { buildCallbackData } from "../utils/callback";
+import { peersService } from "../../db/services";
+import { buildPeersListKeyboard, buildPeerDetailKeyboard } from "./keyboard";
+import { buildCallbackData } from "../../utils/callback";
 
 /**
  * Peers list handler (Screen 1.2)
@@ -16,12 +13,12 @@ export async function handlePeersList(
   userId: number
 ): Promise<void> {
   try {
-    const peers = peersService.getUserPeers(userId);
+    const peers = await peersService.getUserPeers(userId);
 
     if (peers.length === 0) {
       await bot.sendMessage(
         chatId,
-        '📂 У вас пока нет созданных пиров.\n\nИспользуйте кнопку "➕ Создать новый пир" для создания.',
+        '📂 У вас пока нет созданных VPN профилей.\n\nИспользуйте кнопку "➕ Создать VPN профиль" для создания.',
         {
           reply_markup: {
             inline_keyboard: [
@@ -39,14 +36,14 @@ export async function handlePeersList(
     }
 
     const keyboard = buildPeersListKeyboard(peers);
-    await bot.sendMessage(chatId, "📂 Выберите пир:", {
+    await bot.sendMessage(chatId, "📂 Выберите VPN профиль:", {
       reply_markup: keyboard,
     });
   } catch (error) {
     console.error("Error in handlePeersList:", error);
     await bot.sendMessage(
       chatId,
-      "❌ Произошла ошибка при загрузке списка пиров."
+      "❌ Произошла ошибка при загрузке списка VPN профилей."
     );
   }
 }
@@ -61,16 +58,19 @@ export async function handlePeerDetail(
   peerId: string
 ): Promise<void> {
   try {
-    const peer = peersService.getPeer(peerId);
+    const peer = await peersService.getPeer(peerId);
 
     if (!peer) {
-      await bot.sendMessage(chatId, "❌ Пир не найден.");
+      await bot.sendMessage(chatId, "❌ VPN профиль не найден.");
       return;
     }
 
     // Check if user owns this peer
-    if (peer.userId !== userId) {
-      await bot.sendMessage(chatId, "❌ У вас нет доступа к этому пиру.");
+    if (peer.user?.telegramId !== userId) {
+      await bot.sendMessage(
+        chatId,
+        "❌ У вас нет доступа к этому VPN профилю."
+      );
       return;
     }
 
@@ -85,14 +85,14 @@ export async function handlePeerDetail(
 
     // Send QR code as photo
     await bot.sendPhoto(chatId, qrCodeBuffer, {
-      caption: `📱 Пир: ${peer.name}\n\nОтсканируйте QR-код для быстрого подключения.`,
+      caption: `📱 VPN профиль: ${peer.name}\n\nОтсканируйте QR-код для быстрого подключения.`,
       reply_markup: keyboard,
     });
   } catch (error) {
     console.error("Error in handlePeerDetail:", error);
     await bot.sendMessage(
       chatId,
-      "❌ Произошла ошибка при загрузке деталей пира."
+      "❌ Произошла ошибка при загрузке деталей VPN профиля."
     );
   }
 }
@@ -107,16 +107,19 @@ export async function handlePeerDownload(
   peerId: string
 ): Promise<void> {
   try {
-    const peer = peersService.getPeer(peerId);
+    const peer = await peersService.getPeer(peerId);
 
     if (!peer) {
-      await bot.sendMessage(chatId, "❌ Пир не найден.");
+      await bot.sendMessage(chatId, "❌ VPN профиль не найден.");
       return;
     }
 
     // Check if user owns this peer
-    if (peer.userId !== userId) {
-      await bot.sendMessage(chatId, "❌ У вас нет доступа к этому пиру.");
+    if (peer.user?.telegramId !== userId) {
+      await bot.sendMessage(
+        chatId,
+        "❌ У вас нет доступа к этому VPN профилю."
+      );
       return;
     }
 
@@ -126,7 +129,7 @@ export async function handlePeerDownload(
       chatId,
       configBuffer,
       {
-        caption: `📥 Конфигурация пира: ${peer.name}`,
+        caption: `📥 Конфигурация VPN профиля: ${peer.name}`,
       },
       {
         filename: `${peer.name}.conf`,
@@ -136,7 +139,7 @@ export async function handlePeerDownload(
     console.error("Error in handlePeerDownload:", error);
     await bot.sendMessage(
       chatId,
-      "❌ Произошла ошибка при скачивании конфига."
+      "❌ Произошла ошибка при скачивании VPN профиля."
     );
   }
 }
@@ -151,29 +154,38 @@ export async function handlePeerDelete(
   peerId: string
 ): Promise<void> {
   try {
-    const peer = peersService.getPeer(peerId);
+    const peer = await peersService.getPeer(peerId);
 
     if (!peer) {
-      await bot.sendMessage(chatId, "❌ Пир не найден.");
+      await bot.sendMessage(chatId, "❌ VPN профиль не найден.");
       return;
     }
 
     // Check if user owns this peer
-    if (peer.userId !== userId) {
-      await bot.sendMessage(chatId, "❌ У вас нет доступа к этому пиру.");
+    if (peer.user?.telegramId !== userId) {
+      await bot.sendMessage(
+        chatId,
+        "❌ У вас нет доступа к этому VPN профилю."
+      );
       return;
     }
 
-    const deleted = peersService.deletePeer(peerId);
+    const deleted = await peersService.deletePeer(peerId);
 
     if (deleted) {
-      await bot.sendMessage(chatId, `✅ Пир "${peer.name}" успешно удалён.`);
+      await bot.sendMessage(
+        chatId,
+        `✅ VPN профиль "${peer.name}" успешно удалён.`
+      );
     } else {
-      await bot.sendMessage(chatId, "❌ Не удалось удалить пир.");
+      await bot.sendMessage(chatId, "❌ Не удалось удалить VPN профиль.");
     }
   } catch (error) {
     console.error("Error in handlePeerDelete:", error);
-    await bot.sendMessage(chatId, "❌ Произошла ошибка при удалении пира.");
+    await bot.sendMessage(
+      chatId,
+      "❌ Произошла ошибка при удалении VPN профиля."
+    );
   }
 }
 
@@ -189,14 +201,17 @@ export async function handlePeerCreate(
     // Generate peer name based on timestamp
     const peerName = `peer_${Date.now()}`;
 
-    const peer = peersService.createPeer(userId, peerName);
+    const peer = await peersService.createPeer(userId, peerName);
 
     await bot.sendMessage(
       chatId,
-      `✅ Пир "${peer.name}" успешно создан!\n\nИспользуйте кнопку "📂 Управление пирами" для просмотра.`
+      `✅ VPN профиль "${peer.name}" успешно создан!\n\nИспользуйте кнопку "📂 Управление VPN профилями" для просмотра.`
     );
   } catch (error) {
     console.error("Error in handlePeerCreate:", error);
-    await bot.sendMessage(chatId, "❌ Произошла ошибка при создании пира.");
+    await bot.sendMessage(
+      chatId,
+      "❌ Произошла ошибка при создании VPN профиля."
+    );
   }
 }
